@@ -1479,6 +1479,13 @@
           <div id="monthlyInvoicesList" style="display:flex; flex-direction:column; gap:8px;">
             <!-- Dynamically populated monthly invoice cards -->
           </div>
+
+          <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:11px; color:var(--text-muted);" data-i18n="extend_tenancy_hint">Tenant extending stay? Add another billing month instantly:</span>
+            <button type="button" class="btn btn-outline btn-xs" id="btnExtendTenancyOneMonth" onclick="if(appState && appState.activeWaBooking) extendMonthlyTenancyByOneMonth(appState.activeWaBooking.id)" style="font-weight:700; color:var(--primary); border-color:var(--primary); gap:5px;">
+              <i class="fa-solid fa-calendar-plus"></i> <span data-i18n="btn_extend_one_month">+ Extend +1 Month</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

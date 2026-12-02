@@ -475,6 +475,8 @@ const TRANSLATIONS = {
     extra_utility_surcharge: 'Utility / Extra (RM)',
     tenancy_period: 'Tenancy Period',
     monthly_schedule_title: 'Billing Cycles & Invoice Status',
+    extend_tenancy_hint: 'Tenant extending stay? Add another billing month instantly:',
+    btn_extend_one_month: '+ Extend +1 Month',
     month_num: 'Month',
     due_date_label: 'Due Date',
     btn_send_month_inv: 'Send Invoice',
@@ -1210,6 +1212,8 @@ const TRANSLATIONS = {
     extra_utility_surcharge: 'Caj Utiliti / Tambahan (RM)',
     tenancy_period: 'Tempoh Sewaan',
     monthly_schedule_title: 'Kitaran Sewaan & Status Bayaran',
+    extend_tenancy_hint: 'Penyewa lanjutkan tempoh sewaan? Tambah 1 bulan invois terus:',
+    btn_extend_one_month: '+ Lanjut +1 Bulan',
     month_num: 'Bulan ke-',
     due_date_label: 'Tarikh Akhir Bayaran',
     btn_send_month_inv: 'Hantar Invois',
@@ -4270,7 +4274,7 @@ function setupEventListeners() {
       const cur = appState.settings.currency || 'RM';
 
       if (st === 'confirmed' || st === 'checked-in' || st === 'checked-out') {
-        if (depInput && currentTotal > 0) {
+        if (depInput && currentTotal > 0 && (parseFloat(depInput.value) || 0) < currentTotal) {
           depInput.value = currentTotal;
         }
         if (hintEl) {
@@ -9292,10 +9296,10 @@ function openBookingModal(existingBooking = null, prefillDate = null, prefillPro
     if (rType === 'monthly') {
       document.getElementById('bookingMonthlyStart').value = existingBooking.monthlyStart || existingBooking.checkIn;
       document.getElementById('bookingMonthlyDuration').value = existingBooking.monthlyDuration || 6;
-      document.getElementById('bookingMonthlyRate').value = existingBooking.monthlyRate || 1200;
-      document.getElementById('bookingRentalDeposit').value = existingBooking.rentalDeposit || 1200;
-      document.getElementById('bookingUtilitiesDeposit').value = existingBooking.utilitiesDeposit || 300;
-      document.getElementById('bookingAgreementFee').value = existingBooking.agreementFee || 150;
+      document.getElementById('bookingMonthlyRate').value = (existingBooking.monthlyRate !== undefined && existingBooking.monthlyRate !== null) ? existingBooking.monthlyRate : 1200;
+      document.getElementById('bookingRentalDeposit').value = (existingBooking.rentalDeposit !== undefined && existingBooking.rentalDeposit !== null) ? existingBooking.rentalDeposit : 1200;
+      document.getElementById('bookingUtilitiesDeposit').value = (existingBooking.utilitiesDeposit !== undefined && existingBooking.utilitiesDeposit !== null) ? existingBooking.utilitiesDeposit : 300;
+      document.getElementById('bookingAgreementFee').value = (existingBooking.agreementFee !== undefined && existingBooking.agreementFee !== null) ? existingBooking.agreementFee : 150;
     } else {
       document.getElementById('bookingCheckIn').value = existingBooking.checkIn;
       document.getElementById('bookingCheckOut').value = existingBooking.checkOut;
@@ -9707,8 +9711,26 @@ function handleSaveBooking(e) {
     totalAmount = totalRental + securityDeposit;
   }
 
-  // Deposit cannot exceed total
-  if (depositPaid > totalAmount && totalAmount > 0) {
+  const existingBooking = id ? appState.bookings.find(b => b.id === id) : null;
+
+  // Deposit / cumulative paid validation:
+  // For daily stays, depositPaid cannot exceed totalAmount.
+  // For monthly tenancies, totalAmount is ONLY the initial Move-In Package, whereas depositPaid
+  // also accumulates recurring monthly rent payments (Month 2, Month 3, etc.) recorded via Payment Proof.
+  // Therefore, monthly tenancies allow cumulative paid amounts up to the full contract value (or recorded payments).
+  let maxAllowedPaid = totalAmount;
+  if (rentalType === 'monthly') {
+    const existingMonthlyUtils = (existingBooking && Array.isArray(existingBooking.monthlyInvoices))
+      ? existingBooking.monthlyInvoices.reduce((sum, inv) => sum + (Number(inv.utilityCharges) || 0), 0)
+      : 0;
+    const recordedPaymentsTotal = (existingBooking && Array.isArray(existingBooking.payments))
+      ? existingBooking.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
+      : 0;
+    const fullContractTotal = totalAmount + (Math.max(0, monthlyDuration - 1) * monthlyRate) + existingMonthlyUtils;
+    maxAllowedPaid = Math.max(fullContractTotal, recordedPaymentsTotal);
+  }
+
+  if (depositPaid > maxAllowedPaid && maxAllowedPaid > 0) {
     alert(isBM ? 'Bayaran deposit tidak boleh melebihi jumlah keseluruhan!' : 'Deposit paid cannot exceed total amount!');
     return;
   }
@@ -9742,7 +9764,6 @@ function handleSaveBooking(e) {
     }
   }
 
-  const existingBooking = id ? appState.bookings.find(b => b.id === id) : null;
   let finalNotes = notes;
 
   // If changing homestay property on existing booking, update turnover tasks & append audit note
@@ -9818,12 +9839,59 @@ function handleSaveBooking(e) {
     quotationNo,
     quotationValidityDays,
     notes: finalNotes,
-    createdAt: new Date().toISOString()
+    createdAt: (id && existingBooking && existingBooking.createdAt) ? existingBooking.createdAt : new Date().toISOString()
   };
 
   if (id) {
     const idx = appState.bookings.findIndex(b => b.id === id);
-    if (idx !== -1) appState.bookings[idx] = { ...appState.bookings[idx], ...bookingData };
+    if (idx !== -1) {
+      const prevRate = existingBooking ? Number(existingBooking.monthlyRate || 0) : 0;
+      const prevStart = existingBooking ? (existingBooking.monthlyStart || existingBooking.checkIn || '') : '';
+      const prevCheckOut = existingBooking ? (existingBooking.checkOut || '') : '';
+
+      appState.bookings[idx] = { ...appState.bookings[idx], ...bookingData };
+      const updatedBooking = appState.bookings[idx];
+
+      // Sync monthly invoice schedule immediately when duration, rate, or start date is edited
+      if (updatedBooking.rentalType === 'monthly') {
+        const invs = getOrInitMonthlyInvoices(updatedBooking);
+        const rateChanged = prevRate !== Number(updatedBooking.monthlyRate || 0);
+        const startChanged = prevStart !== (updatedBooking.monthlyStart || updatedBooking.checkIn || '');
+        if ((rateChanged || startChanged) && Array.isArray(invs)) {
+          const baseStartStr = updatedBooking.monthlyStart || updatedBooking.checkIn || formatLocalDate(new Date());
+          const parsedBase = new Date(baseStartStr.includes('T') ? baseStartStr : baseStartStr + 'T00:00:00');
+          const baseDate = isNaN(parsedBase.getTime()) ? new Date() : parsedBase;
+
+          invs.forEach(inv => {
+            if (inv.monthIndex >= 2 && inv.status !== 'paid') {
+              if (rateChanged) {
+                inv.rentAmount = updatedBooking.monthlyRate || 0;
+                inv.totalAmount = (updatedBooking.monthlyRate || 0) + (Number(inv.utilityCharges) || 0);
+              }
+              if (startChanged) {
+                const cStart = new Date(baseDate);
+                cStart.setMonth(cStart.getMonth() + (inv.monthIndex - 1));
+                const cEnd = new Date(cStart);
+                cEnd.setMonth(cEnd.getMonth() + 1);
+                cEnd.setDate(cEnd.getDate() - 1);
+                inv.periodStart = formatLocalDate(cStart);
+                inv.periodEnd = formatLocalDate(cEnd);
+                inv.dueDate = computeMonthlyInvoiceDueDate(cStart);
+              }
+            }
+          });
+        }
+      }
+
+      // Sync pending turnover cleaning date if check-out date changed (e.g., tenancy extended)
+      if (prevCheckOut && prevCheckOut !== updatedBooking.checkOut && Array.isArray(appState.turnovers)) {
+        appState.turnovers.forEach(t => {
+          if (t.bookingId === id && t.status === 'pending' && t.date === prevCheckOut) {
+            t.date = updatedBooking.checkOut;
+          }
+        });
+      }
+    }
   } else {
     // Initial deposit / payment receipt allocation (B2 Follow-up)
     if (finalDepositPaid > 0) {
@@ -9999,58 +10067,74 @@ function handleProcessDepositRefund(e) {
 // 11C. MULTI-MONTH TENANCY INVOICING ENGINE
 // ==========================================================================
 
+function computeMonthlyInvoiceDueDate(periodStartDate) {
+  const d = (periodStartDate instanceof Date)
+    ? new Date(periodStartDate.getTime())
+    : new Date(String(periodStartDate).includes('T') ? periodStartDate : periodStartDate + 'T00:00:00');
+  if (isNaN(d.getTime())) return formatLocalDate(new Date());
+  // Default payment due date is fixed to 1 day before the tenancy monthly cycle start date
+  // (e.g., if tenancy monthly cycle is on the 7th, default payment due is the 6th,
+  // irrespective of how many days before the due date the invoice is issued).
+  d.setDate(d.getDate() - 1);
+  return formatLocalDate(d);
+}
+
 function getOrInitMonthlyInvoices(booking) {
   if (!booking) return [];
   // Enhancement applies ONLY to Long-Term Tenancy bookings (Daily stays return empty array)
   if (booking.rentalType !== 'monthly') return [];
 
-  const duration = booking.monthlyDuration || 1;
+  const duration = Math.max(1, parseInt(booking.monthlyDuration, 10) || 1);
   const bIdStr = String(booking.id || '');
   const idShort = bIdStr.slice(-5).toUpperCase() || '10001';
+  const checkInStr = booking.monthlyStart || booking.checkIn || formatLocalDate(new Date());
+  const parsedStart = new Date(checkInStr.includes('T') ? checkInStr : checkInStr + 'T00:00:00');
+  const startD = isNaN(parsedStart.getTime()) ? new Date() : parsedStart;
+
+  function buildMonthInvoice(monthIdx) {
+    const curStart = new Date(startD);
+    curStart.setMonth(curStart.getMonth() + (monthIdx - 1));
+    const curEnd = new Date(curStart);
+    curEnd.setMonth(curEnd.getMonth() + 1);
+    curEnd.setDate(curEnd.getDate() - 1);
+
+    // Fixed to 1 day before the cycle start date (e.g. 7th cycle -> due on 6th)
+    const dueDateStr = computeMonthlyInvoiceDueDate(curStart);
+
+    // In long-term tenancy, Month 1 Advance Rental is collected upfront in the move-in package
+    const isFirstMonth = (monthIdx === 1);
+
+    return {
+      monthIndex: monthIdx,
+      invoiceNo: `INV-M${monthIdx}-${idShort}`,
+      periodStart: formatLocalDate(curStart),
+      periodEnd: formatLocalDate(curEnd),
+      dueDate: dueDateStr,
+      rentAmount: booking.monthlyRate || 0,
+      utilityCharges: 0,
+      totalAmount: booking.monthlyRate || 0,
+      // Month 1 rental settled via Move-In Package; no Month 1 invoice required
+      status: isFirstMonth ? 'paid' : 'pending',
+      settledViaMoveIn: isFirstMonth,
+      noInvoiceRequired: isFirstMonth,
+      paidAt: isFirstMonth ? (booking.createdAt || new Date().toISOString()) : null,
+      notes: isFirstMonth ? 'Month 1 Rental Paid Via Move-In Package' : ''
+    };
+  }
 
   if (!booking.monthlyInvoices || !Array.isArray(booking.monthlyInvoices) || booking.monthlyInvoices.length === 0) {
     const invoices = [];
-    const checkInStr = booking.checkIn || formatLocalDate(new Date());
-    const parsedStart = new Date(checkInStr.includes('T') ? checkInStr : checkInStr + 'T00:00:00');
-    const startD = isNaN(parsedStart.getTime()) ? new Date() : parsedStart;
-    
     for (let i = 1; i <= duration; i++) {
-      const curStart = new Date(startD);
-      curStart.setMonth(curStart.getMonth() + (i - 1));
-      const curEnd = new Date(curStart);
-      curEnd.setMonth(curEnd.getMonth() + 1);
-      curEnd.setDate(curEnd.getDate() - 1);
-
-      const dueDate = new Date(curStart);
-      dueDate.setDate(dueDate.getDate() + 6); // 7th day of cycle
-
-      // In long-term tenancy, Month 1 Advance Rental is collected upfront in the move-in package
-      const isFirstMonth = (i === 1);
-
-      invoices.push({
-        monthIndex: i,
-        invoiceNo: `INV-M${i}-${idShort}`,
-        periodStart: formatLocalDate(curStart),
-        periodEnd: formatLocalDate(curEnd),
-        dueDate: formatLocalDate(dueDate),
-        rentAmount: booking.monthlyRate || 0,
-        utilityCharges: 0,
-        totalAmount: booking.monthlyRate || 0,
-        // Month 1 rental settled via Move-In Package; no Month 1 invoice required
-        status: isFirstMonth ? 'paid' : 'pending',
-        settledViaMoveIn: isFirstMonth,
-        noInvoiceRequired: isFirstMonth,
-        paidAt: isFirstMonth ? (booking.createdAt || new Date().toISOString()) : null,
-        notes: isFirstMonth ? 'Month 1 Rental Paid Via Move-In Package' : ''
-      });
+      invoices.push(buildMonthInvoice(i));
     }
     booking.monthlyInvoices = invoices;
     if (typeof saveToStorage === 'function') saveToStorage();
   } else {
-    // Backward compatibility: upgrade existing monthly bookings to ensure Month 1 is settled via move-in
+    let needsSave = false;
+
+    // 1. Backward compatibility: upgrade existing monthly bookings to ensure Month 1 is settled via move-in
     const m1 = booking.monthlyInvoices.find(x => x.monthIndex === 1);
     if (m1) {
-      let needsSave = false;
       if (m1.status !== 'paid') {
         m1.status = 'paid';
         needsSave = true;
@@ -10071,12 +10155,107 @@ function getOrInitMonthlyInvoices(booking) {
         m1.paidAt = booking.createdAt || new Date().toISOString();
         needsSave = true;
       }
-      if (needsSave && typeof saveToStorage === 'function') {
-        saveToStorage();
+    }
+
+    // 2. Sync extensions: append any missing months from 1..duration (e.g., extended from 2 months to 3 months)
+    for (let i = 1; i <= duration; i++) {
+      const exists = booking.monthlyInvoices.some(x => x.monthIndex === i);
+      if (!exists) {
+        booking.monthlyInvoices.push(buildMonthInvoice(i));
+        needsSave = true;
       }
+    }
+
+    // 3. Sync reductions: remove trailing UNPAID invoices beyond duration (never remove already-paid invoices)
+    const prevCount = booking.monthlyInvoices.length;
+    booking.monthlyInvoices = booking.monthlyInvoices.filter(inv => inv.monthIndex <= duration || inv.status === 'paid');
+    if (booking.monthlyInvoices.length !== prevCount) {
+      needsSave = true;
+    }
+
+    // 4. Sync default dueDate on unpaid Month 2+ invoices to 1 day before cycle start date
+    booking.monthlyInvoices.forEach(inv => {
+      if (inv.monthIndex >= 2 && inv.status !== 'paid' && inv.periodStart && !inv.customDueDate) {
+        const expectedDue = computeMonthlyInvoiceDueDate(inv.periodStart);
+        if (inv.dueDate !== expectedDue) {
+          inv.dueDate = expectedDue;
+          needsSave = true;
+        }
+      }
+    });
+
+    // 5. Keep invoice schedule ordered chronologically by monthIndex
+    booking.monthlyInvoices.sort((a, b) => (a.monthIndex || 0) - (b.monthIndex || 0));
+
+    if (needsSave && typeof saveToStorage === 'function') {
+      saveToStorage();
     }
   }
   return booking.monthlyInvoices;
+}
+
+function extendMonthlyTenancyByOneMonth(bookingId) {
+  const booking = appState.bookings.find(b => String(b.id) === String(bookingId));
+  if (!booking || booking.rentalType !== 'monthly') return false;
+
+  const isBM = appState.settings.language === 'bm';
+  const currentDuration = Math.max(1, parseInt(booking.monthlyDuration, 10) || 1);
+  const newDuration = currentDuration + 1;
+
+  const startStr = booking.monthlyStart || booking.checkIn || formatLocalDate(new Date());
+  const dStart = new Date(startStr.includes('T') ? startStr : startStr + 'T00:00:00');
+  const dEnd = new Date(isNaN(dStart.getTime()) ? new Date() : dStart);
+  dEnd.setMonth(dEnd.getMonth() + newDuration);
+  const newCheckOut = formatLocalDate(dEnd);
+
+  // Strict overlap guard before extending tenancy into the new month
+  if (booking.status !== 'cancelled' && booking.status !== 'quotation' && typeof getBookingOverlaps === 'function') {
+    const overlaps = getBookingOverlaps(booking.propertyId, booking.checkIn, newCheckOut, booking.id);
+    if (overlaps.length > 0) {
+      if (typeof openOverlapWarningModal === 'function') {
+        openOverlapWarningModal(overlaps, booking.propertyId, booking.checkIn, newCheckOut, booking.guestName, booking.id);
+      } else {
+        alert(isBM
+          ? 'Tidak dapat melanjutkan tempoh sewaan kerana tarikh bertindih dengan tempahan lain!'
+          : 'Cannot extend tenancy because the new dates overlap with another booking!');
+      }
+      return false;
+    }
+  }
+
+  const prevCheckOut = booking.checkOut;
+  booking.monthlyDuration = newDuration;
+  booking.checkOut = newCheckOut;
+  const dDiff = calcNightsBetween(booking.checkIn, newCheckOut);
+  booking.nights = dDiff > 0 ? dDiff : newDuration * 30;
+
+  // Sync pending turnover task date to the new check-out date
+  if (prevCheckOut && prevCheckOut !== newCheckOut && Array.isArray(appState.turnovers)) {
+    appState.turnovers.forEach(t => {
+      if (t.bookingId === booking.id && t.status === 'pending' && t.date === prevCheckOut) {
+        t.date = newCheckOut;
+      }
+    });
+  }
+
+  // Generate the newly added month invoice
+  getOrInitMonthlyInvoices(booking);
+  if (typeof saveToStorage === 'function') saveToStorage();
+
+  // Refresh open Monthly Invoices Modal header & list
+  const periodDisplay = document.getElementById('mInvPeriodDisplay');
+  if (periodDisplay) {
+    periodDisplay.textContent = `${booking.checkIn || '-'} → ${booking.checkOut || '-'} (${booking.monthlyDuration} ${t('months')})`;
+  }
+  renderMonthlyInvoicesList(booking);
+  if (typeof renderApp === 'function') renderApp();
+
+  if (typeof showToast === 'function') {
+    showToast(isBM
+      ? `Tempoh sewaan dilanjutkan kepada ${newDuration} bulan! Invois Bulan ke-${newDuration} telah dijana.`
+      : `Tenancy extended to ${newDuration} months! Month ${newDuration} invoice has been generated.`);
+  }
+  return true;
 }
 
 function openMonthlyInvoicesModal(booking) {
@@ -10120,6 +10299,15 @@ function openMonthlyInvoicesModal(booking) {
       e.stopPropagation();
       openAgreementModal(booking, 'preview');
       setTimeout(() => { downloadAgreementPdf(); }, 400);
+    };
+  }
+
+  const btnExtend = document.getElementById('btnExtendTenancyOneMonth');
+  if (btnExtend) {
+    btnExtend.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      extendMonthlyTenancyByOneMonth(booking.id);
     };
   }
 
@@ -14184,9 +14372,14 @@ function generateWhatsAppMessage(booking, templateType, langOverride = null) {
   const startStr = formatLocalDate(curMonthStart);
   const endStr = formatLocalDate(curMonthEnd);
 
-  const dueDate = new Date(curMonthStart);
-  dueDate.setDate(dueDate.getDate() + 6);
-  const dueStr = formatLocalDate(dueDate);
+  // Payment due date is fixed to 1 day before the monthly cycle start date (e.g., 7th cycle -> due 6th),
+  // regardless of how many days early the invoice is issued.
+  const matchedInv = isMonthly && Array.isArray(booking.monthlyInvoices)
+    ? booking.monthlyInvoices.find(x => x.monthIndex === mIndex)
+    : null;
+  const dueStr = (matchedInv && matchedInv.customDueDate && matchedInv.dueDate)
+    ? matchedInv.dueDate
+    : computeMonthlyInvoiceDueDate(curMonthStart);
 
   const extraUtility = parseFloat(document.getElementById('waInvoiceExtraInput')?.value) || 0;
   const rentAmt = booking.monthlyRate || 0;
@@ -15878,9 +16071,19 @@ function updatePdfDocView() {
   const valRow = document.getElementById('pdfDocValidityRow');
   const lblValTitle = document.getElementById('lblPdfValidityTitle');
   const docValEl = document.getElementById('pdfDocValidity');
-  if (lblValTitle) lblValTitle.textContent = t.lblPdfValidityTitle;
-  if (docValEl) docValEl.textContent = `${expFormatted} (${valDays} ${lang === 'bm' ? 'Hari' : 'Days'})`;
-  if (valRow) valRow.style.display = (docType === 'quotation' && !currentMonthInv) ? 'block' : 'none';
+  if (docType === 'invoice' && currentMonthInv && currentMonthInv.dueDate) {
+    const dueD = new Date(currentMonthInv.dueDate + 'T12:00:00');
+    const dueFormatted = !isNaN(dueD.getTime())
+      ? dueD.toLocaleDateString(lang === 'bm' ? 'ms-MY' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+      : currentMonthInv.dueDate;
+    if (lblValTitle) lblValTitle.textContent = lang === 'bm' ? 'Tarikh Akhir Bayaran:' : 'Payment Due Date:';
+    if (docValEl) docValEl.textContent = dueFormatted;
+    if (valRow) valRow.style.display = 'block';
+  } else {
+    if (lblValTitle) lblValTitle.textContent = t.lblPdfValidityTitle;
+    if (docValEl) docValEl.textContent = `${expFormatted} (${valDays} ${lang === 'bm' ? 'Hari' : 'Days'})`;
+    if (valRow) valRow.style.display = (docType === 'quotation' && !currentMonthInv) ? 'block' : 'none';
+  }
 
   const calcDateEl = document.getElementById('pdfValidityCalculatedDate');
   if (calcDateEl) calcDateEl.textContent = lang === 'bm' ? `Hingga ${expFormatted}` : `Until ${expFormatted}`;
@@ -20846,6 +21049,9 @@ window.openMonthlyInvoicesModal = openMonthlyInvoicesModal;
 window.renderMonthlyInvoicesList = renderMonthlyInvoicesList;
 window.toggleMonthlyInvoicePaid = toggleMonthlyInvoicePaid;
 window.getOrInitMonthlyInvoices = getOrInitMonthlyInvoices;
+window.computeMonthlyInvoiceDueDate = computeMonthlyInvoiceDueDate;
+window.extendMonthlyTenancyByOneMonth = extendMonthlyTenancyByOneMonth;
+window.handleSaveBooking = handleSaveBooking;
 window.openWhatsAppModal = openWhatsAppModal;
 window.openPdfDocModal = openPdfDocModal;
 window.generateWhatsAppMessage = generateWhatsAppMessage;
@@ -20892,6 +21098,9 @@ if (typeof module !== 'undefined' && module.exports) {
     renderMonthlyInvoicesList,
     toggleMonthlyInvoicePaid,
     getOrInitMonthlyInvoices,
+    computeMonthlyInvoiceDueDate,
+    extendMonthlyTenancyByOneMonth,
+    handleSaveBooking,
     openWhatsAppModal,
     openPdfDocModal,
     generateWhatsAppMessage,
