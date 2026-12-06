@@ -1,9 +1,10 @@
-// Service Worker for Homestay Manager PWA - Version 2.8.5
-const CACHE_NAME = 'staymanager-cache-v2.8.5-live';
+// Service Worker for Homestay Manager PWA - Version 2.9.0
+const CACHE_NAME = 'staymanager-cache-v2.9.0-live';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './styles.css',
+  './tailwind.config.js',
   './app.js',
   './html2pdf.bundle.min.js',
   './manifest.json',
@@ -82,7 +83,7 @@ self.addEventListener('fetch', (event) => {
 
   if (isCoreAsset) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();

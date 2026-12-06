@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0284c7">
+  <meta name="theme-color" content="#101418">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="MyHomestay">
@@ -17,15 +17,23 @@
   <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="styles.css?v=2.8.5">
+
+  <!-- Material 3 Fonts: Alata, Instrument Sans, Source Code Pro & Material Symbols Outlined -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN + StayManager Pro Material 3 Config (preflight disabled to protect print/PDF layouts) -->
+  <script src="https://cdn.tailwindcss.com?plugins=container-queries"></script>
+  <script src="tailwind.config.js"></script>
+
+  <link rel="stylesheet" href="styles.css?v=2.9.0">
   
-  <!-- FontAwesome / Lucide Icons via lightweight CDN -->
+  <!-- FontAwesome Icons retained for full compatibility across legacy modals & PDF views -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
-<body class="theme-light">
+<body class="theme-dark">
   <div class="app-container" id="app">
     
     <!-- SEAMLESS LIVE APP UPDATE BANNER -->
@@ -49,128 +57,132 @@
       </div>
     </div>
 
-    <!-- TOP HEADER -->
+    <!-- MATERIAL 3 TOP APP BAR -->
     <header class="app-header">
       <div class="header-top">
         <div class="brand">
           <div class="brand-icon">
             <img src="logo.png" alt="MyHomestay" class="brand-logo-img" id="appHeaderLogoImg" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
-            <i class="fa-solid fa-house-chimney" style="display:none;"></i>
+            <span class="material-symbols-outlined m3-filled" style="display:none; font-size:22px;">home_work</span>
           </div>
           <div class="brand-text">
             <h1 class="brand-title" id="appBusinessName">MyHomestay</h1>
             <span class="brand-subtitle" id="currentDateStr">Today</span>
           </div>
         </div>
-        <div class="header-actions">
-          <button class="icon-btn" id="btnOpenUniversalOcr" title="Imbas Resit & Bil (OCR) / OCR Scanner" aria-label="OCR Scanner">
-            <i class="fa-solid fa-camera" style="color:var(--primary);"></i>
+        <div class="header-primary-actions">
+          <button class="icon-btn" id="btnThemeToggle" title="Toggle Light / Dark Theme" aria-label="Toggle Theme">
+            <span class="material-symbols-outlined" aria-hidden="true">light_mode</span>
           </button>
-          <button class="icon-btn" id="btnOpenPromoMedia" title="Promotional Media Hub / Media Promosi" aria-label="Promotional Media Hub">
-            <i class="fa-solid fa-bullhorn" style="color:var(--primary);"></i>
-          </button>
-          <button class="icon-btn" id="btnOpenAgreementGen" onclick="openAgreementModal(null, 'form')" title="Penjana Perjanjian Sewa / Tenancy Agreement Generator" aria-label="Tenancy Agreement Generator">
-            <i class="fa-solid fa-file-signature" style="color:var(--primary);"></i>
-          </button>
-          <button class="icon-btn lang-toggle-btn" id="btnLangToggle" title="Tukar Bahasa / Switch Language">
-            <span id="currentLangLabel" style="font-size:11px; font-weight:800;">EN</span>
-          </button>
-          <button class="icon-btn" id="btnOpenUserGuide" title="User Manual & Guide / Panduan Pengguna" aria-label="User Guide">
-            <i class="fa-solid fa-book-open-reader" style="color:var(--primary);"></i>
+          <button class="icon-btn lang-toggle-btn" id="btnLangToggle" title="Tukar Bahasa / Switch Language" aria-label="Switch Language">
+            <span id="currentLangLabel">EN</span>
           </button>
           <button class="icon-btn" id="btnHeaderCheckUpdates" title="Check for Updates / Semak Kemas Kini" aria-label="Check for Updates">
-            <i class="fa-solid fa-rotate" style="color:var(--primary);"></i>
+            <span class="material-symbols-outlined" aria-hidden="true">sync</span>
           </button>
-          <button class="icon-btn" id="btnHeaderForceRefresh" title="Bersihkan Cache & Muat Semula (Clear Cache & Fresh Reload)" aria-label="Clear Cache & Reload" style="color:var(--danger);">
-            <i class="fa-solid fa-arrows-rotate"></i>
-          </button>
-          <button class="icon-btn" id="btnThemeToggle" title="Toggle Theme" aria-label="Toggle Theme">
-            <i class="fa-solid fa-moon"></i>
-          </button>
-          <button class="icon-btn demo-pill-btn" id="btnDemoToggle" title="System Hub & Quick Tools">
+          <button class="icon-btn demo-pill-btn" id="btnDemoToggle" title="System Hub & Pro Status">
             <i class="fa-solid fa-wand-magic-sparkles"></i>
             <span class="demo-badge-text">Demo</span>
           </button>
         </div>
       </div>
 
-      <!-- PROPERTY SWITCHER (Horizontal Scrollable Pills) -->
+      <!-- M3 QUICK UTILITY STRIP (All 5 operational tools cleanly spaced) -->
+      <div class="m3-utility-strip" role="toolbar" aria-label="Quick tools">
+        <button class="icon-btn" id="btnOpenUniversalOcr" title="Imbas Resit & Bil (OCR) / OCR Scanner" aria-label="OCR Receipt Scanner">
+          <span class="material-symbols-outlined" aria-hidden="true">photo_camera</span>
+        </button>
+        <button class="icon-btn" id="btnOpenPromoMedia" title="Promotional Media Hub / Media Promosi" aria-label="Promotional Media Hub">
+          <span class="material-symbols-outlined" aria-hidden="true">campaign</span>
+        </button>
+        <button class="icon-btn" id="btnOpenAgreementGen" onclick="openAgreementModal(null, 'form')" title="Penjana Perjanjian Sewa / Tenancy Agreement Generator" aria-label="Tenancy Agreement Generator">
+          <span class="material-symbols-outlined" aria-hidden="true">assignment_turned_in</span>
+        </button>
+        <button class="icon-btn" id="btnOpenUserGuide" title="User Manual & Guide / Panduan Pengguna" aria-label="User Guide">
+          <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+        </button>
+        <button class="icon-btn m3-btn-error-icon" id="btnHeaderForceRefresh" title="Bersihkan Cache & Muat Semula (Clear Cache & Fresh Reload)" aria-label="Force Fresh Reload">
+          <span class="material-symbols-outlined" aria-hidden="true">autorenew</span>
+        </button>
+      </div>
+
+      <!-- PROPERTY SWITCHER (Material 3 Unit Filter Chips) -->
       <div class="property-switcher-wrapper">
         <div class="property-switcher" id="propertyPills">
           <!-- Dynamically populated -->
         </div>
         <button class="add-property-pill" id="btnAddPropertyPill" title="Add New Homestay">
-          <i class="fa-solid fa-plus"></i> <span data-i18n="add_unit">+ Add</span>
+          <span class="material-symbols-outlined m3-ico-sm" aria-hidden="true">add</span> <span data-i18n="add_unit">+ Add</span>
         </button>
-      </div>
-
-      <!-- DEMO SALES BANNER (Shown when not activated) -->
-      <div class="demo-sales-banner" id="demoSalesBanner">
-        <div class="banner-content">
-          <span class="banner-badge"><i class="fa-solid fa-sparkles"></i> <span data-i18n="demo_badge">DEMO MODE</span></span>
-          <p class="banner-text" data-i18n="demo_banner_text">Loving this app for your homestays?</p>
-        </div>
-        <div class="banner-actions">
-          <button class="btn btn-warning btn-xs" id="btnBuyLicense">
-            <i class="fa-solid fa-cart-shopping"></i> <span data-i18n="buy_app">Buy App</span>
-          </button>
-          <button class="btn btn-outline btn-xs" id="btnOpenActivateModal">
-            <i class="fa-solid fa-key"></i> <span data-i18n="activate">Activate</span>
-          </button>
-        </div>
       </div>
     </header>
 
     <!-- MAIN SCROLLABLE CONTENT VIEW -->
     <main class="app-main">
       
-      <!-- ================= TAB 1: DASHBOARD ================= -->
+      <!-- ================= TAB 1: TODAY DASHBOARD ================= -->
       <section class="tab-view active" id="view-dashboard">
-        <!-- 14-Day Backup Reminder Banner -->
-        <div id="backupReminderBanner" style="display:none; background:linear-gradient(135deg, #fffbeb, #fef3c7); border:1.5px solid #f59e0b; border-radius:var(--radius-md); padding:10px 14px; margin-bottom:14px; align-items:center; justify-content:space-between; gap:10px; font-size:12px; color:#92400e; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.12);">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <i class="fa-solid fa-clock-rotate-left" style="color:#d97706; font-size:16px; flex-shrink:0;"></i>
-            <span id="backupReminderText" data-i18n="backup_reminder_msg">Peringatan: Anda mempunyai rekod tempahan tetapi belum mengeksport fail sandaran (backup) dalam tempoh 14 hari yang lalu.</span>
+        <!-- DEMO SALES BANNER (Shown when not activated) -->
+        <div class="demo-sales-banner" id="demoSalesBanner">
+          <div class="banner-content">
+            <span class="banner-badge"><span data-i18n="demo_badge">DEMO MODE</span></span>
+            <p class="banner-text" data-i18n="demo_banner_text">Loving this app for your homestays?</p>
           </div>
-          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-            <button type="button" class="btn btn-outline btn-xs" id="btnBackupReminderExport" style="background:#fff; border-color:#d97706; color:#92400e; font-weight:700;">
-              <i class="fa-solid fa-download"></i> <span data-i18n="btn_backup_now">Eksport Sekarang</span>
+          <div class="banner-actions">
+            <button class="btn btn-warning btn-xs" id="btnBuyLicense">
+              <span class="material-symbols-outlined m3-ico-sm" aria-hidden="true">shopping_cart</span> <span data-i18n="buy_app">Buy App</span>
             </button>
-            <button type="button" class="btn btn-link btn-xs" id="btnDismissBackupReminder" style="color:#92400e; padding:2px 6px;">
-              <i class="fa-solid fa-xmark"></i>
+            <button class="btn btn-outline btn-xs" id="btnOpenActivateModal">
+              <span class="material-symbols-outlined m3-ico-sm" aria-hidden="true">key</span> <span data-i18n="activate">Activate</span>
             </button>
           </div>
         </div>
 
-        <!-- Quick Action Summary Cards -->
+        <!-- 14-Day Backup Reminder Banner -->
+        <div id="backupReminderBanner" style="display:none;">
+          <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
+            <div style="display:flex; align-items:flex-start; gap:8px;">
+              <span class="material-symbols-outlined" style="color:var(--warning); font-size:20px; flex-shrink:0;">history</span>
+              <span id="backupReminderText" data-i18n="backup_reminder_msg" style="font-size:13px; line-height:1.4;">Peringatan: Anda mempunyai rekod tempahan tetapi belum mengeksport fail sandaran (backup) dalam tempoh 14 hari yang lalu.</span>
+            </div>
+            <button type="button" class="btn btn-link btn-xs" id="btnDismissBackupReminder" style="color:var(--text-muted); padding:2px;" aria-label="Dismiss reminder">
+              <span class="material-symbols-outlined m3-ico-sm">close</span>
+            </button>
+          </div>
+          <button type="button" class="btn btn-outline btn-xs" id="btnBackupReminderExport">
+            <span class="material-symbols-outlined m3-ico-sm">download</span> <span data-i18n="btn_backup_now">Eksport Sekarang</span>
+          </button>
+        </div>
+
+        <!-- 2x2 Quick Action KPI Grid -->
         <div class="dashboard-kpis">
           <div class="kpi-card highlight-blue" id="kpiCheckInsCard">
-            <div class="kpi-icon"><i class="fa-solid fa-arrow-right-to-bracket"></i></div>
-            <div class="kpi-content">
-              <span class="kpi-label" data-i18n="kpi_checkin">Today Check-In</span>
+            <div class="kpi-card-top">
+              <div class="kpi-icon"><span class="material-symbols-outlined">login</span></div>
               <h3 class="kpi-val" id="kpiCheckInsCount">0</h3>
             </div>
+            <span class="kpi-label" data-i18n="kpi_checkin">Today Check-In</span>
           </div>
           <div class="kpi-card highlight-amber" id="kpiCheckOutsCard">
-            <div class="kpi-icon"><i class="fa-solid fa-arrow-right-from-bracket"></i></div>
-            <div class="kpi-content">
-              <span class="kpi-label" data-i18n="kpi_checkout">Today Check-Out</span>
+            <div class="kpi-card-top">
+              <div class="kpi-icon"><span class="material-symbols-outlined">logout</span></div>
               <h3 class="kpi-val" id="kpiCheckOutsCount">0</h3>
             </div>
+            <span class="kpi-label" data-i18n="kpi_checkout">Today Check-Out</span>
           </div>
           <div class="kpi-card highlight-emerald" id="kpiOccupiedCard">
-            <div class="kpi-icon"><i class="fa-solid fa-user-group"></i></div>
-            <div class="kpi-content">
-              <span class="kpi-label" data-i18n="kpi_inhouse">In-House Guests</span>
+            <div class="kpi-card-top">
+              <div class="kpi-icon"><span class="material-symbols-outlined">group</span></div>
               <h3 class="kpi-val" id="kpiInHouseCount">0</h3>
             </div>
+            <span class="kpi-label" data-i18n="kpi_inhouse">In-House Guests</span>
           </div>
           <div class="kpi-card highlight-rose" id="kpiTurnoverCard">
-            <div class="kpi-icon"><i class="fa-solid fa-broom"></i></div>
-            <div class="kpi-content">
-              <span class="kpi-label" data-i18n="kpi_turnovers">Turnovers Needed</span>
+            <div class="kpi-card-top">
+              <div class="kpi-icon"><span class="material-symbols-outlined">cleaning_services</span></div>
               <h3 class="kpi-val" id="kpiTurnoversCount">0</h3>
             </div>
+            <span class="kpi-label" data-i18n="kpi_turnovers">Turnovers Needed</span>
           </div>
         </div>
 
@@ -182,62 +194,60 @@
               <h3 class="card-title" id="dashMonthRevenue">RM 0.00</h3>
             </div>
             <div class="perf-badge" id="dashOccupancyBadge">
-              <i class="fa-solid fa-chart-pie"></i> <span id="dashOccupancyRate">0%</span> <span data-i18n="occupancy">Occupancy</span>
+              <span class="material-symbols-outlined m3-ico-sm">pie_chart</span> <span id="dashOccupancyRate">0%</span> <span data-i18n="occupancy">Occupancy</span>
             </div>
           </div>
           <div class="progress-bar-bg">
             <div class="progress-bar-fill" id="dashOccupancyProgress" style="width: 0%;"></div>
           </div>
           <div class="perf-footer">
-            <span id="dashBookedNightsCount">0 nights booked</span>
-            <span id="dashActivePropertiesCount">1 Property</span>
+            <span id="dashBookedNightsCount" class="m3-tabular">0 nights booked</span>
+            <span id="dashActivePropertiesCount" class="m3-tabular">1 Property</span>
           </div>
         </div>
 
-        <!-- Tenant Intelligence & Repeat Guest KPIs -->
-        <div class="card" style="margin-bottom: 16px; border: 1px solid var(--border-color); padding: 14px 16px;">
-          <div class="card-header-flex" style="margin-bottom: 12px;">
-            <div>
-              <h3 class="card-title" style="font-size: 14px;">
-                <i class="fa-solid fa-users-rays" style="color:var(--primary);"></i> 
-                <span data-i18n="tenant_lifecycle_kpis_title">Tenant Intelligence & Repeat Guests</span>
-              </h3>
-              <p class="card-subtitle" data-i18n="tenant_lifecycle_kpis_sub">Track active vs historical tenants, repeat customer retention and lifetime value</p>
-            </div>
+        <!-- Tenant Intelligence & Repeat Guest KPIs (Stitch Stacked M3 Layout) -->
+        <div class="card">
+          <div style="margin-bottom: 12px;">
+            <h3 class="card-title" style="display:flex; align-items:center; gap:8px;">
+              <span class="material-symbols-outlined" style="color:var(--primary);">insights</span>
+              <span data-i18n="tenant_lifecycle_kpis_title">Tenant Intelligence & Repeat Guests</span>
+            </h3>
+            <p class="card-subtitle" style="margin-top:3px;" data-i18n="tenant_lifecycle_kpis_sub">Track active vs historical tenants, repeat customer retention and lifetime value</p>
           </div>
 
-          <div class="dashboard-kpis" style="margin-bottom: 12px; grid-template-columns: repeat(3, 1fr);">
-            <div class="kpi-card highlight-emerald" id="kpiActiveTenantsCard">
-              <div class="kpi-icon"><i class="fa-solid fa-user-check"></i></div>
-              <div class="kpi-content">
-                <span class="kpi-label" data-i18n="kpi_active_tenants">Active Tenants</span>
-                <h3 class="kpi-val" id="dashKpiActiveTenants">0</h3>
+          <div class="m3-intel-stack">
+            <div class="m3-intel-row" id="kpiActiveTenantsCard">
+              <div class="m3-intel-row-left">
+                <span class="material-symbols-outlined" style="color:var(--success);">person_check</span>
+                <span class="m3-intel-row-label" data-i18n="kpi_active_tenants">Active Tenants</span>
               </div>
+              <h3 class="m3-intel-row-val" id="dashKpiActiveTenants">0</h3>
             </div>
-            <div class="kpi-card highlight-amber" id="kpiRepeatGuestsCard">
-              <div class="kpi-icon"><i class="fa-solid fa-star"></i></div>
-              <div class="kpi-content">
-                <span class="kpi-label" data-i18n="kpi_repeat_guests">Repeat Guests</span>
-                <h3 class="kpi-val" id="dashKpiRepeatGuests">0</h3>
+            <div class="m3-intel-row" id="kpiRepeatGuestsCard">
+              <div class="m3-intel-row-left">
+                <span class="material-symbols-outlined" style="color:var(--warning);">star</span>
+                <span class="m3-intel-row-label" data-i18n="kpi_repeat_guests">Repeat Guests</span>
               </div>
+              <h3 class="m3-intel-row-val" id="dashKpiRepeatGuests">0</h3>
             </div>
-            <div class="kpi-card highlight-blue" id="kpiRepeatBookingsCard">
-              <div class="kpi-icon"><i class="fa-solid fa-repeat"></i></div>
-              <div class="kpi-content">
-                <span class="kpi-label" data-i18n="kpi_repeat_bookings">Total Repeat Bookings</span>
-                <h3 class="kpi-val" id="dashKpiRepeatBookings">0</h3>
+            <div class="m3-intel-row" id="kpiRepeatBookingsCard">
+              <div class="m3-intel-row-left">
+                <span class="material-symbols-outlined" style="color:var(--primary);">repeat</span>
+                <span class="m3-intel-row-label" data-i18n="kpi_repeat_bookings">Total Repeat Bookings</span>
               </div>
+              <h3 class="m3-intel-row-val" id="dashKpiRepeatBookings">0</h3>
             </div>
           </div>
 
           <!-- Top Returning Guests Sub-Section -->
-          <div style="background:var(--bg-surface-subtle); border-radius:8px; border:1px solid var(--border-color); padding:10px 12px;">
+          <div class="m3-top-returning-box">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span style="font-size:12px; font-weight:700; color:var(--text-main);">
-                <i class="fa-solid fa-medal" style="color:#f59e0b; margin-right:4px;"></i> 
+              <span style="font-size:13.5px; font-weight:600; color:var(--text-main); display:inline-flex; align-items:center; gap:6px;">
+                <span class="material-symbols-outlined m3-ico-sm" style="color:var(--warning);">workspace_premium</span>
                 <span data-i18n="top_returning_guests">Top Returning Guests</span>
               </span>
-              <span id="dashTopReturningGuestsCount" style="font-size:11px; color:var(--text-muted);">0 Guests</span>
+              <span id="dashTopReturningGuestsCount" class="m3-tabular" style="font-size:12px; color:var(--text-muted);">0 Guests</span>
             </div>
             <div id="dashTopReturningGuestsList" style="display:flex; flex-direction:column; gap:6px;">
               <!-- Populated dynamically: top returning guests -->
@@ -274,21 +284,21 @@
       <section class="tab-view" id="view-calendar">
         <div class="calendar-card card">
           <div class="calendar-nav">
-            <button class="cal-nav-btn" id="calPrevMonth"><i class="fa-solid fa-chevron-left"></i></button>
+            <button class="cal-nav-btn" id="calPrevMonth" aria-label="Previous month"><span class="material-symbols-outlined">chevron_left</span></button>
             <h2 class="cal-month-title" id="calMonthTitle"></h2>
-            <button class="cal-nav-btn" id="calNextMonth"><i class="fa-solid fa-chevron-right"></i></button>
+            <button class="cal-nav-btn" id="calNextMonth" aria-label="Next month"><span class="material-symbols-outlined">chevron_right</span></button>
           </div>
 
-          <!-- Calendar Mode Selector (Check-In vs Check-Out vs Stays) -->
+          <!-- Calendar Mode Selector (Check-In vs Check-Out vs All Stays) -->
           <div class="cal-mode-selector" id="calModeSelector">
             <button class="cal-mode-pill active" data-cal-filter="checkin" title="View daily check-in arrivals">
-              <i class="fa-solid fa-arrow-right-to-bracket"></i> <span data-i18n="cal_mode_checkin">Check-In</span>
+              <span data-i18n="cal_mode_checkin">Check-In</span>
             </button>
             <button class="cal-mode-pill" data-cal-filter="checkout" title="View daily check-outs & vacant units ready for new booking">
-              <i class="fa-solid fa-arrow-right-from-bracket"></i> <span data-i18n="cal_mode_checkout">Check-Out</span>
+              <span data-i18n="cal_mode_checkout">Check-Out</span>
             </button>
             <button class="cal-mode-pill" data-cal-filter="stays" title="View overnight stays & occupancy">
-              <i class="fa-solid fa-bed"></i> <span data-i18n="cal_mode_stays">All Stays</span>
+              <span data-i18n="cal_mode_stays">All Stays</span>
             </button>
           </div>
 
@@ -336,7 +346,7 @@
         <!-- Search & Filter Controls -->
         <div class="filter-controls">
           <div class="search-box">
-            <i class="fa-solid fa-magnifying-glass"></i>
+            <span class="material-symbols-outlined" style="color:var(--text-muted);">search</span>
             <input type="text" id="bookingSearchInput" data-i18n-placeholder="search_placeholder" placeholder="Search guest name, phone, ref...">
           </div>
           <div class="filter-pills" id="bookingStatusFilters">
@@ -352,9 +362,9 @@
         </div>
 
         <!-- Booking Module Actions -->
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:8px;">
           <button type="button" class="btn btn-whatsapp btn-sm" id="btnImportTenantChatBooking" onclick="openTenantChatImportModal('booking')">
-            <i class="fa-brands fa-whatsapp"></i> <span data-i18n="btn_import_tenant_chat">Import Tenant Chat</span>
+            <span class="material-symbols-outlined m3-ico-md">chat</span> <span data-i18n="btn_import_tenant_chat">Import Tenant Chat</span>
           </button>
         </div>
 
@@ -368,64 +378,93 @@
         <div class="turnover-header-card card">
           <div class="turnover-header-info">
             <div class="turnover-icon-box">
-              <i class="fa-solid fa-sparkles"></i>
+              <span class="material-symbols-outlined m3-filled m3-ico-lg">cleaning_services</span>
             </div>
             <div>
               <h3 class="card-title" data-i18n="turnover_title">Turnover & Cleaning</h3>
               <p class="card-subtitle" data-i18n="turnover_subtitle">Prep your homestay for the next guest</p>
             </div>
           </div>
-          <div class="turnover-actions-bar mt-2" style="display:flex; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid var(--border-color);">
-            <button class="btn btn-outline btn-xs" id="btnTurnoverTeamDir">
-              <i class="fa-solid fa-users-gear"></i> <span data-i18n="btn_team_dir">Team & Suppliers</span>
+          <div class="turnover-actions-bar m3-turnover-actions-grid">
+            <button class="btn btn-tonal btn-xs" id="btnTurnoverTeamDir">
+              <span class="material-symbols-outlined m3-ico-sm">groups</span> <span data-i18n="btn_team_dir">Team Directory</span>
             </button>
             <button class="btn btn-primary btn-xs" id="btnTurnoverServiceAlert">
-              <i class="fa-solid fa-bell"></i> <span data-i18n="btn_dispatch_service">Service / Supply Alert</span>
+              <span class="material-symbols-outlined m3-ico-sm">notifications_active</span> <span data-i18n="btn_dispatch_service">Dispatch Service</span>
             </button>
           </div>
+        </div>
+
+        <!-- M3 Turnover Status Filter Chips -->
+        <div class="m3-turnover-filter-bar" id="turnoverStatusFilterChips" role="group" aria-label="Filter turnovers by status">
+          <button type="button" class="turnover-status-chip active" data-turnover-filter="all" aria-pressed="true">
+            All (<span id="turnoverCountAll">0</span>)
+          </button>
+          <button type="button" class="turnover-status-chip" data-turnover-filter="needed" aria-pressed="false">
+            <span class="m3-chip-dot" style="background:var(--danger);"></span>
+            Needs Cleaning (<span id="turnoverCountNeeded">0</span>)
+          </button>
+          <button type="button" class="turnover-status-chip" data-turnover-filter="ready" aria-pressed="false">
+            <span class="m3-chip-dot" style="background:var(--success);"></span>
+            Ready (<span id="turnoverCountReady">0</span>)
+          </button>
         </div>
 
         <div class="turnover-list" id="turnoversContainer">
           <!-- Populated dynamically -->
         </div>
+
+        <!-- Maintenance Team Quick-Dispatch Card (Stitch Turnovers Parity) -->
+        <div class="card" style="margin-top: 16px;">
+          <div class="card-header-flex" style="margin-bottom: 12px;">
+            <h3 class="card-title" data-i18n="team_dir_title">Maintenance Team</h3>
+            <span id="turnoverMaintenanceTeamCount" class="card-subtitle m3-tabular">0 Active</span>
+          </div>
+          <div id="turnoverMaintenanceTeamList" class="m3-team-list">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
       </section>
 
       <!-- ================= TAB 5: FINANCES ================= -->
       <section class="tab-view" id="view-finances">
-        <!-- Finance Period Selector -->
+        <!-- Finance Period Selector & Quick Actions (2x2 M3 Grid) -->
         <div class="finance-period-bar">
           <select id="financeMonthSelect" class="form-select"></select>
-          <select id="financeYearSelect" class="form-select"></select>
+          <select id="financeYearSelect" class="form-select m3-tabular"></select>
           <button class="btn btn-outline btn-sm" id="btnScanReceiptUniversalFin" title="Imbas Bil & Resit (OCR)">
-            <i class="fa-solid fa-camera"></i> <span data-i18n="ocr_scan_btn">Scan Bill/Receipt</span>
+            <span class="material-symbols-outlined m3-ico-sm" style="color:var(--primary);">photo_camera</span> <span data-i18n="ocr_scan_btn">Scan Bill / Receipt</span>
           </button>
-          <button class="btn btn-outline btn-sm" id="btnAddExpenseBtn">
-            <i class="fa-solid fa-receipt"></i> <span data-i18n="add_expense_btn">+ Expense</span>
+          <button class="btn btn-primary btn-sm" id="btnAddExpenseBtn">
+            <span class="material-symbols-outlined m3-ico-sm">add</span> <span data-i18n="add_expense_btn">+ Expense</span>
           </button>
         </div>
 
-        <!-- Profit Summary Card -->
+        <!-- Profit Summary Cards (Stitch M3 Parity) -->
         <div class="finance-overview-grid">
           <div class="card stat-card stat-revenue">
-            <div class="stat-icon"><i class="fa-solid fa-hand-holding-dollar"></i></div>
-            <div>
+            <div class="stat-card-top">
+              <div class="stat-icon"><span class="material-symbols-outlined">payments</span></div>
               <span class="stat-label" data-i18n="total_rev">Total Revenue</span>
-              <h3 class="stat-val" id="finTotalRevenue">RM 0.00</h3>
             </div>
+            <h3 class="stat-val" id="finTotalRevenue">RM 0.00</h3>
           </div>
           <div class="card stat-card stat-expenses">
-            <div class="stat-icon"><i class="fa-solid fa-money-bill-wave"></i></div>
-            <div>
+            <div class="stat-card-top">
+              <div class="stat-icon"><span class="material-symbols-outlined">receipt_long</span></div>
               <span class="stat-label" data-i18n="total_exp">Total Expenses</span>
-              <h3 class="stat-val" id="finTotalExpenses">RM 0.00</h3>
             </div>
+            <h3 class="stat-val" id="finTotalExpenses">RM 0.00</h3>
           </div>
           <div class="card stat-card stat-profit full-width">
-            <div class="stat-icon"><i class="fa-solid fa-piggy-bank"></i></div>
-            <div>
-              <span class="stat-label" data-i18n="net_profit">Net Profit</span>
-              <h2 class="stat-val profit-highlight" id="finNetProfit">RM 0.00</h2>
+            <div style="display:flex; align-items:center; gap:12px;">
+              <div class="stat-icon"><span class="material-symbols-outlined m3-filled">savings</span></div>
+              <div>
+                <span class="stat-label" data-i18n="net_profit">Net Profit</span>
+                <h2 class="stat-val profit-highlight" id="finNetProfit">RM 0.00</h2>
+              </div>
             </div>
+            <span class="m3-margin-badge" id="finProfitMarginBadge">0% Margin</span>
           </div>
         </div>
 
@@ -690,7 +729,7 @@
               <h3 class="card-title"><i class="fa-solid fa-cloud-arrow-down" style="color:var(--primary);"></i> <span data-i18n="app_version_title">App Version & Updates</span></h3>
               <p class="card-subtitle" data-i18n="app_version_sub">Update to the latest version anytime without losing your homestay or booking data.</p>
             </div>
-            <span id="appCurrentVersionBadge" style="background:var(--bg-surface-subtle); border:1px solid var(--border-color); font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; color:var(--text-main);">v2.8.5</span>
+            <span id="appCurrentVersionBadge" style="background:var(--bg-surface-subtle); border:1px solid var(--border-color); font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; color:var(--text-main);">v2.9.0</span>
           </div>
 
           <div style="background:var(--bg-surface-subtle); padding:10px 12px; border-radius:var(--radius-sm); border-left:3px solid var(--success); margin-bottom:12px;">
@@ -751,48 +790,63 @@
 
     </main>
 
-    <!-- FLOATING ACTION BUTTON (Add Booking) -->
+    <!-- MATERIAL 3 FLOATING ACTION BUTTON (Add Booking) -->
     <button class="fab-btn" id="fabAddBooking" title="Create New Booking" aria-label="Create New Booking">
-      <i class="fa-solid fa-plus"></i>
+      <span class="material-symbols-outlined" style="font-size:28px;" aria-hidden="true">add</span>
     </button>
 
-    <!-- BOTTOM NAVIGATION BAR (iOS / Android Native Feel) -->
-    <nav class="bottom-nav">
+    <!-- MATERIAL 3 BOTTOM NAVIGATION BAR -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
       <button class="nav-item active" data-tab="dashboard">
-        <i class="fa-solid fa-gauge-high"></i>
-        <span>Today</span>
+        <span class="nav-pill-wrap"><span class="material-symbols-outlined" aria-hidden="true">speed</span></span>
+        <span class="nav-label">Today</span>
       </button>
       <button class="nav-item" data-tab="calendar">
-        <i class="fa-solid fa-calendar-days"></i>
-        <span>Calendar</span>
+        <span class="nav-pill-wrap"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span></span>
+        <span class="nav-label">Calendar</span>
       </button>
       <button class="nav-item" data-tab="bookings">
-        <i class="fa-solid fa-address-book"></i>
-        <span>Bookings</span>
+        <span class="nav-pill-wrap"><span class="material-symbols-outlined" aria-hidden="true">book_online</span></span>
+        <span class="nav-label">Bookings</span>
       </button>
       <button class="nav-item" data-tab="turnovers">
-        <i class="fa-solid fa-broom"></i>
-        <span>Turnovers</span>
+        <span class="nav-pill-wrap"><span class="material-symbols-outlined" aria-hidden="true">cleaning_services</span></span>
+        <span class="nav-label">Turnovers</span>
       </button>
       <button class="nav-item" data-tab="finances">
-        <i class="fa-solid fa-chart-line"></i>
-        <span>Finances</span>
+        <span class="nav-pill-wrap"><span class="material-symbols-outlined" aria-hidden="true">monitoring</span></span>
+        <span class="nav-label">Finances</span>
       </button>
       <button class="nav-item" data-tab="settings">
-        <i class="fa-solid fa-gear"></i>
-        <span>Settings</span>
+        <span class="nav-pill-wrap"><span class="material-symbols-outlined" aria-hidden="true">settings</span></span>
+        <span class="nav-label">Settings</span>
       </button>
     </nav>
 
     <!-- ================= MODALS & BOTTOM SHEETS ================= -->
 
-    <!-- 1. ADD / EDIT BOOKING MODAL -->
+    <!-- 1. ADD / EDIT BOOKING MODAL (Material 3 Task Flow) -->
     <div class="modal-backdrop" id="bookingModal">
-      <div class="bottom-sheet">
+      <div class="bottom-sheet" style="max-height:94vh;">
         <div class="sheet-handle"></div>
-        <div class="modal-header">
-          <h2 class="modal-title" id="bookingModalTitle" data-i18n="booking_modal_new">New Quotation / Booking</h2>
-          <button class="modal-close" id="btnCloseBookingModal">&times;</button>
+        <div class="m3-task-modal-header">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <button type="button" class="m3-back-circle-btn" id="btnCloseBookingModal" aria-label="Back">
+              <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <div style="min-width:0;">
+              <h2 class="modal-title" id="bookingModalTitle" data-i18n="booking_modal_new" style="font-size:17px; margin:0;">New Quotation / Booking</h2>
+              <span class="modal-subtitle" style="font-size:12px;">Create stay or quotation</span>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <button type="button" class="m3-back-circle-btn m3-modal-theme-toggle" title="Toggle Theme" aria-label="Toggle Theme">
+              <span class="material-symbols-outlined m3-modal-theme-icon">light_mode</span>
+            </button>
+            <button type="button" class="btn btn-whatsapp-tonal btn-xs" onclick="openTenantChatImportModal('booking')" style="border-radius:9999px; padding:7px 12px; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:5px;">
+              <span class="material-symbols-outlined m3-ico-sm">chat</span> <span>Import Chat</span>
+            </button>
+          </div>
         </div>
         <form id="bookingForm" class="modal-body">
           <input type="hidden" id="bookingIdInput">
@@ -2321,7 +2375,7 @@
             </div>
             <div style="text-align:right;">
               <div style="font-size:11px; color:var(--text-muted); font-weight:700; text-transform:uppercase;">App Version</div>
-              <div style="font-size:13px; font-weight:800; color:var(--text-main);" id="proModalVersionText">v2.8.5</div>
+              <div style="font-size:13px; font-weight:800; color:var(--text-main);" id="proModalVersionText">v2.9.0</div>
             </div>
           </div>
 
@@ -2402,44 +2456,67 @@
       </div>
     </div>
 
-    <!-- 14B. UNIVERSAL OCR RECEIPT & UTILITY BILL SCANNER MODAL -->
+    <!-- 14B. UNIVERSAL OCR RECEIPT & UTILITY BILL SCANNER MODAL (Material 3 Task Flow) -->
     <div class="modal-backdrop" id="universalOcrModal" style="z-index: 10000;">
-      <div class="bottom-sheet" style="max-height: 92vh; max-width: 520px; margin: auto;">
+      <div class="bottom-sheet" style="max-height: 94vh; max-width: 512px; margin: auto;">
         <div class="sheet-handle"></div>
-        <div class="modal-header">
-          <div class="wa-header-brand">
-            <i class="fa-solid fa-camera-retro" style="font-size: 24px; color: var(--primary);"></i>
-            <div>
-              <h2 class="modal-title" data-i18n="ocr_modal_title">OCR Receipt & Bill Scanner</h2>
-              <span class="modal-subtitle" data-i18n="ocr_modal_sub">Instant optical recognition for Malaysian bank slips & utility bills</span>
+        <div class="m3-task-modal-header">
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <button type="button" class="m3-back-circle-btn" id="btnCloseUniversalOcrModal" aria-label="Back">
+              <span class="material-symbols-outlined">arrow_back</span>
+            </button>
+            <div style="min-width:0;">
+              <h2 class="modal-title" data-i18n="ocr_modal_title" style="font-size:17px; margin:0;">OCR Receipt Scanner</h2>
+              <span class="modal-subtitle" data-i18n="ocr_modal_sub" style="font-size:12px;">Bank slips & utility bills</span>
             </div>
           </div>
-          <button class="modal-close" id="btnCloseUniversalOcrModal">&times;</button>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <button type="button" class="m3-back-circle-btn m3-modal-theme-toggle" title="Toggle Theme" aria-label="Toggle Theme">
+              <span class="material-symbols-outlined m3-modal-theme-icon">light_mode</span>
+            </button>
+            <span class="m3-ai-badge">AI Powered</span>
+          </div>
         </div>
 
-        <div class="modal-body" style="padding-top: 10px;">
-          <!-- OCR Source Tabs: Camera/Upload vs Paste Text -->
-          <div class="ocr-tab-bar" style="display:flex; gap:6px; margin-bottom:12px; background:var(--bg-surface-subtle); padding:4px; border-radius:8px;">
-            <button type="button" class="ocr-tab-btn active" data-tab="camera" id="ocrTabBtnCamera" style="flex:1; padding:8px 10px; border:none; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">
-              <i class="fa-solid fa-camera"></i> <span data-i18n="ocr_tab_camera">Camera / Upload Slip</span>
+        <div class="modal-body" style="padding-top: 4px;">
+          <!-- OCR Source Tabs: Camera/Upload vs Paste Text (M3 Segmented Pill) -->
+          <div class="ocr-tab-bar m3-ocr-tab-bar">
+            <button type="button" class="ocr-tab-btn active" data-tab="camera" id="ocrTabBtnCamera">
+              <span class="material-symbols-outlined m3-ico-sm">photo_camera</span> <span data-i18n="ocr_tab_camera">Camera / Upload Slip</span>
             </button>
-            <button type="button" class="ocr-tab-btn" data-tab="paste" id="ocrTabBtnPaste" style="flex:1; padding:8px 10px; border:none; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">
-              <i class="fa-solid fa-paste"></i> <span data-i18n="ocr_tab_paste">Paste Text / WhatsApp</span>
+            <button type="button" class="ocr-tab-btn" data-tab="paste" id="ocrTabBtnPaste">
+              <span class="material-symbols-outlined m3-ico-sm">content_paste</span> <span data-i18n="ocr_tab_paste">Paste Text / WhatsApp</span>
             </button>
           </div>
 
           <!-- PANE 1: Camera / Upload -->
-          <div id="ocrCameraPane">
-            <div class="receipt-upload-dropzone" id="universalOcrDropzone" style="padding:16px; text-align:center;">
+          <div id="ocrCameraPane" class="m3-section-card">
+            <div class="receipt-upload-dropzone m3-ocr-dropzone" id="universalOcrDropzone">
               <input type="file" id="universalOcrFileInput" accept="image/*,application/pdf" capture="environment" style="display:none;">
-              <i class="fa-solid fa-cloud-arrow-up" style="font-size:32px; color:var(--primary); opacity:0.85; margin-bottom:8px; display:block;"></i>
-              <span style="font-size:13.5px; font-weight:700; color:var(--text-main);" data-i18n="tap_to_upload_receipt">Tap to Upload or Snap Receipt Slip</span>
-              <p style="font-size:11px; color:var(--text-muted); margin-top:4px; margin-bottom:0;">
-                Maybank, CIMB, Bank Islam, DuitNow, TNB & Water Bills
+              <div class="m3-ocr-dropzone-icon">
+                <span class="material-symbols-outlined" style="font-size:28px;">document_scanner</span>
+              </div>
+              <span style="font-size:15px; font-weight:600; color:var(--text-main); display:block;" data-i18n="tap_to_upload_receipt">Scan Malaysian Bank Slip or Bill</span>
+              <p style="font-size:12.5px; color:var(--text-muted); margin-top:6px; margin-bottom:0;">
+                Supports Maybank2u, CIMB Clicks, DuitNow QR, TNB & Syabas receipts
               </p>
             </div>
 
-            <div id="universalOcrPreviewContainer" style="display:none; padding:8px; margin-bottom:12px;">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+              <button type="button" class="btn btn-primary" style="height:44px; justify-content:center;" onclick="const inp=document.getElementById('universalOcrFileInput'); if(inp){ inp.setAttribute('capture','environment'); inp.click(); }">
+                <span class="material-symbols-outlined m3-ico-sm">photo_camera</span> Take Photo
+              </button>
+              <button type="button" class="btn btn-tonal" style="height:44px; justify-content:center;" onclick="const inp=document.getElementById('universalOcrFileInput'); if(inp){ inp.removeAttribute('capture'); inp.click(); }">
+                <span class="material-symbols-outlined m3-ico-sm">upload_file</span> Upload Slip
+              </button>
+            </div>
+
+            <div class="m3-ocr-engine-strip">
+              <span style="color:var(--text-muted);">Engine</span>
+              <span style="font-weight:600; color:var(--text-main);">On-Device Tesseract (Offline)</span>
+            </div>
+
+            <div id="universalOcrPreviewContainer" style="display:none; padding:8px 0 0 0; margin-top:10px;">
               <div class="receipt-preview-card">
                 <img id="universalOcrPreviewImg" src="" alt="OCR Preview" class="receipt-preview-thumbnail">
                 <div class="receipt-preview-info">
@@ -2447,7 +2524,7 @@
                   <span style="font-size:11px; color:var(--text-muted); display:block;">Compressed & Ready</span>
                 </div>
                 <button type="button" class="btn btn-outline btn-xs" id="btnRetakeUniversalOcr" style="color:var(--primary);">
-                  <i class="fa-solid fa-arrow-rotate-left"></i> Retake
+                  <span class="material-symbols-outlined m3-ico-sm">refresh</span> Retake
                 </button>
               </div>
             </div>
@@ -3972,6 +4049,6 @@
       document.head.appendChild(s);
     }
   </script>
-  <script src="app.js?v=2.8.5"></script>
+  <script src="app.js?v=2.9.0"></script>
 </body>
 </html>
